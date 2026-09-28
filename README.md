@@ -1,230 +1,215 @@
-<div align="center">
+# VTV-FM: Flow Matching through Variational Terminal-Velocity Closure
 
-# TorchCFM: a Conditional Flow Matching library
+Official PyTorch implementation of the main 2D, PDE, and CIFAR-10 experiments in:
 
-<!---[![Conference](http://img.shields.io/badge/AnyConference-year-4b44ce.svg)](https://papers.nips.cc/paper/2020) -->
+> **VTV-FM: Flow Matching through Variational Terminal-Velocity Closure**<br>
+> Haoyang Jiang\*, Yuheng Li\*, Di Yang\*, Yanhai Xiong, Haipeng Chen, Yi He<br>
+> NeurIPS 2026 (\* equal contribution)
 
-<!---[![contributors](https://img.shields.io/github/contributors/atong01/conditional-flow-matching.svg)](https://github.com/atong01/conditional-flow-matching/graphs/contributors) -->
+This repository contains only the VTV-FM method, its three principal experiment
+families, and the minimal third-party components required to run them. It
+intentionally excludes comparison baselines, exploratory sweeps, obsolete
+variants, and figure-only scripts.
 
-[![OT-CFM Preprint](http://img.shields.io/badge/paper-arxiv.2302.00482-B31B1B.svg)](https://arxiv.org/abs/2302.00482)
-[![SF2M Preprint](http://img.shields.io/badge/paper-arxiv.2307.03672-B31B1B.svg)](https://arxiv.org/abs/2307.03672)
-[![pytorch](https://img.shields.io/badge/PyTorch_1.8+-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-[![lightning](https://img.shields.io/badge/-Lightning_1.6+-792ee5?logo=pytorchlightning&logoColor=white)](https://pytorchlightning.ai/)
-[![hydra](https://img.shields.io/badge/Config-Hydra_1.2-89b8cd)](https://hydra.cc/)
-[![black](https://img.shields.io/badge/Code%20Style-Black-black.svg?labelColor=gray)](https://black.readthedocs.io/en/stable/)
-[![pre-commit](https://img.shields.io/badge/Pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
-[![tests](https://github.com/atong01/conditional-flow-matching/actions/workflows/test.yaml/badge.svg)](https://github.com/atong01/conditional-flow-matching/actions/workflows/test.yaml)
-[![codecov](https://codecov.io/gh/atong01/conditional-flow-matching/branch/main/graph/badge.svg)](https://codecov.io/gh/atong01/conditional-flow-matching/)
-[![code-quality](https://github.com/atong01/conditional-flow-matching/actions/workflows/code-quality-main.yaml/badge.svg)](https://github.com/atong01/conditional-flow-matching/actions/workflows/code-quality-main.yaml)
-[![license](https://img.shields.io/badge/License-MIT-green.svg?labelColor=gray)](https://github.com/atong01/conditional-flow-matching#license)
-<a href="https://github.com/ashleve/lightning-hydra-template"><img alt="Template" src="https://img.shields.io/badge/-Lightning--Hydra--Template-017F2F?style=flat&logo=github&labelColor=gray"></a>
-[![Downloads](https://static.pepy.tech/badge/torchcfm)](https://pepy.tech/project/torchcfm)
-[![Downloads](https://static.pepy.tech/badge/torchcfm/month)](https://pepy.tech/project/torchcfm)
-
-</div>
+See [experiments/README.md](experiments/README.md) for the exact inclusion and
+exclusion policy.
 
 ## Description
 
-Conditional Flow Matching (CFM) is a fast way to train continuous normalizing flow (CNF) models. CFM is a simulation-free training objective for continuous normalizing flows that allows conditional generative modeling and speeds up training and inference. CFM's performance closes the gap between CNFs and diffusion models. To spread its use within the machine learning community, we have built a library focused on Flow Matching methods: TorchCFM. TorchCFM is a library showing how Flow Matching methods can be trained and used to deal with image generation, single-cell dynamics, tabular data and soon SO(3) data.
+VTV-FM learns second-order phase-space dynamics
 
-<p align="center">
-<img src="assets/169_generated_samples_otcfm.png" width="600"/>
-<img src="assets/8gaussians-to-moons.gif" />
-</p>
-
-The density, vector field, and trajectories of simulation-free CNF training schemes: mapping 8 Gaussians to two moons (above) and a single Gaussian to two moons (below). Action matching with the same architecture (3x64 MLP with SeLU activations) underfits with the ReLU, SiLU, and SiLU activations as suggested in the [example code](https://github.com/necludov/jam), but it seems to fit better under our training setup (Action-Matching (Swish)).
-
-The models to produce the GIFs are stored in `examples/models` and can be visualized with this notebook: [![notebook](https://img.shields.io/static/v1?label=Run%20in&message=Google%20Colab&color=orange&logo=Google%20Cloud)](https://colab.research.google.com/github/atong01/conditional-flow-matching/blob/master/examples/notebooks/model-comparison-plotting.ipynb).
-
-We also have included an example of unconditional MNIST generation in `examples/notebooks/mnist_example.ipynb` for both deterministic and stochastic generation. [![notebook](https://img.shields.io/static/v1?label=Run%20in&message=Google%20Colab&color=orange&logo=Google%20Cloud)](https://colab.research.google.com/github/atong01/conditional-flow-matching/blob/master/examples/notebooks/mnist_example.ipynb).
-
-## The torchcfm Package
-
-In our version 1 update we have extracted implementations of the relevant flow matching variants into a package `torchcfm`. This allows abstraction of the choice of the conditional distribution `q(z)`. `torchcfm` supplies the following loss functions:
-
-- `ConditionalFlowMatcher`: $z = (x_0, x_1)$, $q(z) = q(x_0) q(x_1)$
-- `ExactOptimalTransportConditionalFlowMatcher`: $z = (x_0, x_1)$, $q(z) = \\pi(x_0, x_1)$ where $\\pi$ is an exact optimal transport joint. This is used in \[Tong et al. 2023a\] and \[Poolidan et al. 2023\] as "OT-CFM" and "Multisample FM with Batch OT" respectively.
-- `TargetConditionalFlowMatcher`: $z = x_1$, $q(z) = q(x_1)$ as defined in Lipman et al. 2023, learns a flow from a standard normal Gaussian to data using conditional flows which optimally transport the Gaussian to the datapoint (Note that this does not result in the marginal flow being optimal transport).
-- `SchrodingerBridgeConditionalFlowMatcher`: $z = (x_0, x_1)$, $q(z) = \\pi\_\\epsilon(x_0, x_1)$ where $\\pi\_\\epsilon$ is an entropically regularized OT plan, although in practice this is often approximated by a minibatch OT plan (See Tong et al. 2023b). The flow-matching variant of this where the marginals are equivalent to the Schrodinger Bridge marginals is known as `SB-CFM` \[Tong et al. 2023a\]. When the score is also known and the bridge is stochastic is called \[SF\]2M \[Tong et al. 2023b\]
-- `VariancePreservingConditionalFlowMatcher`: $z = (x_0, x_1)$ $q(z) = q(x_0) q(x_1)$ but with conditional Gaussian probability paths which preserve variance over time using a trigonometric interpolation as presented in \[Albergo et al. 2023a\].
-
-## How to cite
-
-This repository contains the code to reproduce the main experiments and illustrations of two preprints:
-
-- [Improving and generalizing flow-based generative models with minibatch optimal transport](https://arxiv.org/abs/2302.00482). We introduce **Optimal Transport Conditional Flow Matching** (OT-CFM), a CFM variant that approximates the dynamical formulation of optimal transport (OT). Based on OT theory, OT-CFM leverages the static optimal transport plan as well as the optimal probability paths and vector fields to approximate dynamic OT.
-- [Simulation-free Schrödinger bridges via score and flow matching](https://arxiv.org/abs/2307.03672). We propose **Simulation-Free Score and Flow Matching** (\[SF\]<sup>2</sup>M). \[SF\]<sup>2</sup>M leverages OT-CFM as well as score-based methods to approximate Schrödinger bridges, a stochastic version of optimal transport.
-
-If you find this code useful in your research, please cite the following papers (expand for BibTeX):
-
-<details>
-<summary>
-A. Tong, N. Malkin, G. Huguet, Y. Zhang, J. Rector-Brooks, K. Fatras, G. Wolf, Y. Bengio. Improving and Generalizing Flow-Based Generative Models with Minibatch Optimal Transport, 2023.
-</summary>
-
-```bibtex
-@article{tong2024improving,
-title={Improving and generalizing flow-based generative models with minibatch optimal transport},
-author={Alexander Tong and Kilian FATRAS and Nikolay Malkin and Guillaume Huguet and Yanlei Zhang and Jarrid Rector-Brooks and Guy Wolf and Yoshua Bengio},
-journal={Transactions on Machine Learning Research},
-issn={2835-8856},
-year={2024},
-url={https://openreview.net/forum?id=CD9Snc73AW},
-note={Expert Certification}
-}
+```text
+dx/dt = v,    dv/dt = a_theta(x, v, t/T)
 ```
 
-</details>
+from a source prior `x0 ~ N(0, I)`, `v0 ~ N(0, sigma_v0^2 I)`. CIFAR-10 is a
+missing-terminal-velocity problem, so VTV-FM uses one variational construction
+for both source-target pairing and trajectory supervision:
 
-<details>
-<summary>
-A. Tong, N. Malkin, K. Fatras, L. Atanackovic, Y. Zhang, G. Huguet, G. Wolf, Y. Bengio. Simulation-Free Schrödinger Bridges via Score and Flow Matching, 2023.
-</summary>
+1. Compute the projected minimum-acceleration cost (Eq. 6) and solve minibatch
+   entropic OT.
+2. Complete the missing terminal velocity with
+   `v1* = 3(x1 - x0)/(2T) - v0/2` (Eq. 5).
+3. Evaluate the induced cubic Hermite bridge at a random time.
+4. Regress its acceleration, optionally with local consistency and
+   acceleration-divergence matching (ADM).
 
-```bibtex
-@article{tong2023simulation,
-   title={Simulation-Free Schr{\"o}dinger Bridges via Score and Flow Matching},
-   author={Tong, Alexander and Malkin, Nikolay and Fatras, Kilian and Atanackovic, Lazar and Zhang, Yanlei and Huguet, Guillaume and Wolf, Guy and Bengio, Yoshua},
-   year={2023},
-   journal={arXiv preprint 2307.03672}
-}
+The training objective is
+
+```text
+L_total = L_acc + lambda_va L_va + lambda_xv L_xv + lambda_adm L_adm.
 ```
 
-</details>
+`L_acc` is the core method. `L_va`, `L_xv`, and `L_adm` are the three optional
+regularizers reported in the paper's objective ablation. All can be enabled or
+disabled independently from the command line.
 
-## V0 -> V1
+## VTV-FM package
 
-Major Changes:
+| Component | Implementation |
+|---|---|
+| Terminal-velocity closure, Eq. 5 | `vtvfm.matcher.terminal_velocity_closure` |
+| Projected pairing cost, Eq. 6 | `vtvfm.matcher.projected_cost_matrix` |
+| Minimum-acceleration bridge, Proposition 3.1 | `vtvfm.matcher.bridge_hermite_cubic` |
+| Pairing and supervision, Algorithm 2 | `vtvfm.matcher.VTVFMatcher` |
+| Local consistency, Eqs. 10a-10b | `vtvfm.losses.local_consistency_losses` |
+| ADM, Eq. 11 | `vtvfm.losses.acceleration_divergence_loss` |
+| Minibatch Sinkhorn OT | `vtvfm.optimal_transport.OTPlanSampler` |
+| Euler, Heun, Taylor2, Verlet, Dopri5 | `vtvfm.samplers` |
+| CIFAR-10 acceleration network | `vtvfm.models.build_acceleration_unet` |
 
-- **Added cifar10 examples with an FID of 3.5**
-- Added code for the new Simulation-free Score and Flow Matching (SF)2M preprint
-- Created `torchcfm` pip installable package
-- Moved `pytorch-lightning` implementation and experiments to `runner` directory
-- Moved `notebooks` -> `examples`
-- Added image generation implementation in both lightning and a notebook in `examples`
-
-## Implemented papers
-
-List of implemented papers:
-
-- Flow Matching for Generative Modeling (Lipman et al. 2023) [Paper](https://openreview.net/forum?id=PqvMRDCJT9t)
-- Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow (Liu et al. 2023) [Paper](https://openreview.net/forum?id=XVjTT1nw5z) [Code](https://github.com/gnobitab/RectifiedFlow.git)
-- Building Normalizing Flows with Stochastic Interpolants (Albergo et al. 2023a) [Paper](https://openreview.net/forum?id=li7qeBbCR1t)
-- Action Matching: Learning Stochastic Dynamics From Samples (Neklyudov et al. 2022) [Paper](https://arxiv.org/abs/2210.06662) [Code](https://github.com/necludov/jam)
-- Concurrent work to our OT-CFM method: Multisample Flow Matching: Straightening Flows with Minibatch Couplings (Pooladian et al. 2023) [Paper](https://arxiv.org/abs/2304.14772)
-- Generating and Imputing Tabular Data via Diffusion and Flow-based Gradient-Boosted Trees (Jolicoeur-Martineau et al.) [Paper](https://arxiv.org/abs/2309.09968) [Code](https://github.com/SamsungSAILMontreal/ForestDiffusion)
-- Soon: SE(3)-Stochastic Flow Matching for Protein Backbone Generation (Bose et al.) [Paper](https://arxiv.org/abs/2310.02391)
-
-## How to run
-
-Run a simple minimal example here [![Run in Google Colab](https://img.shields.io/static/v1?label=Run%20in&message=Google%20Colab&color=orange&logo=Google%20Cloud)](https://colab.research.google.com/github/atong01/conditional-flow-matching/blob/master/examples/notebooks/training-8gaussians-to-moons.ipynb). Or install the more efficient code locally with these steps.
-
-TorchCFM is now on [pypi](https://pypi.org/project/torchcfm/)! You can install it with:
+## Installation
 
 ```bash
-pip install torchcfm
-```
+git clone https://github.com/HaoyangJiang-WM/VTV-FM.git
+cd VTV-FM
 
-To use the full library with the different examples, you can install dependencies:
+conda create -n vtvfm python=3.11 -y
+conda activate vtvfm
 
-```bash
-# clone project
-git clone https://github.com/atong01/conditional-flow-matching.git
-cd conditional-flow-matching
-
-# [OPTIONAL] create conda environment
-conda create -n torchcfm python=3.10
-conda activate torchcfm
-
-# install pytorch according to instructions
-# https://pytorch.org/get-started/
-
-# install requirements
-pip install -r requirements.txt
-
-# install torchcfm
+# Choose the PyTorch command matching your CUDA installation.
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -e .
 ```
 
-To run our jupyter notebooks, use the following commands after installing our package.
+## Experiments
+
+### Two-dimensional datasets
+
+The low-dimensional release contains the seven datasets reported in the paper:
+Dinosaur, Swiss Roll, Checkerboard, Two Moons, Parallel Lines, Tree, and Star.
 
 ```bash
-# install ipykernel
-conda install -c anaconda ipykernel
-
-# install conda env in jupyter notebook
-python -m ipykernel install --user --name=torchcfm
-
-# launch our notebooks with the torchcfm kernel
+python -m experiments.toy_2d.train --dataset all
 ```
 
-## Project Structure
+Use `--dataset <name>` for a single dataset. The script trains VTV-FM only,
+evaluates sample-based W2 with 2,000 samples, and writes one checkpoint per
+dataset plus `summary.csv`.
 
-The directory structure looks like this:
+### PDE-governed fields
 
+PDE experiments use the observed/derivable-terminal-velocity regime and the
+full-boundary action cost. A dataset file must contain `snapshot` and
+`terminal_tangent_phys` tensors with matching `[N, H, W]` or `[N, 1, H, W]`
+shapes.
+
+```bash
+python -m experiments.pde.train \
+  --system ns2d \
+  --dataset path/to/ns2d_snapshots.pt
+
+python -m experiments.pde.evaluate \
+  --checkpoint results/pde/ns2d/vtvfm_step400000.pt \
+  --dataset path/to/ns2d_snapshots.pt \
+  --sampler heun --steps 100
 ```
 
-│
-├── examples              <- Jupyter notebooks
-|   ├── cifar10           <- Cifar10 experiments
-│   ├── notebooks         <- Diverse examples with notebooks
-│
-│── runner                    <- Everything related to the original version (V0) of the library
-│
-|── torchcfm                  <- Code base of our Flow Matching methods
-|   ├── conditional_flow_matching.py      <- CFM classes
-│   ├── models                            <- Model architectures
-│   │   ├── models                           <- Models for 2D examples
-│   │   ├── Unet                             <- Unet models for image examples
-|
-├── .gitignore                <- List of files ignored by git
-├── .pre-commit-config.yaml   <- Configuration of pre-commit hooks for code formatting
-├── pyproject.toml            <- Configuration options for testing and linting
-├── requirements.txt          <- File for installing python dependencies
-├── setup.py                  <- File for installing project as a package
-└── README.md
+Replace `ns2d` with `ks2d` for the Kuramoto-Sivashinsky experiment. Evaluation
+reports MMD, PSD log-L2, and the derivative-sensitive gap used in the paper.
+
+### CIFAR-10
+
+Run the full VTV-FM objective:
+
+```bash
+bash experiments/cifar10/scripts/train.sh
 ```
 
-## ❤️  Code Contributions
+Reproduce the objective ablations:
 
-This toolbox has been created and is maintained by
+```bash
+OBJECTIVE=acc      bash experiments/cifar10/scripts/train.sh  # L_acc only
+OBJECTIVE=acc_cons bash experiments/cifar10/scripts/train.sh  # L_acc + L_va + L_xv
+OBJECTIVE=acc_adm  bash experiments/cifar10/scripts/train.sh  # L_acc + L_adm
+OBJECTIVE=full     bash experiments/cifar10/scripts/train.sh  # all terms
+```
 
-- [Alexander Tong](http://alextong.net)
-- [Kilian Fatras](http://kilianfatras.github.io)
+The default image configuration uses a 192-channel U-Net, batch size 256,
+400,000 optimization steps, EMA decay 0.99995, and Sinkhorn pairing. CIFAR-10
+is downloaded to `./data` automatically. Checkpoints and preview grids are
+written below `./results`.
 
-It was initiated from a larger private codebase which loses the original commit history which contains work from other authors of the papers.
+To resume training or inspect all options:
 
-Before making an issue, please verify that:
+```bash
+python -m experiments.cifar10.train --resume results/cifar10/vtvfm_full/vtvfm_cifar10_step400000.pt
+python -m experiments.cifar10.train --helpfull
+```
 
-- The problem still exists on the current `main` branch.
-- Your python dependencies are updated to recent versions.
+### Sampling
 
-Suggestions for improvements are always welcome!
+Generate candidate 8x8 sample grids with 100-step Velocity Verlet:
+
+```bash
+bash experiments/cifar10/scripts/sample_grid.sh path/to/checkpoint.pt
+```
+
+The script saves original and 4x-upscaled grids under `./samples/grids`.
+
+### FID evaluation
+
+Evaluate 50,000 generated samples against CIFAR-10 training statistics using
+`clean-fid` in `legacy_tensorflow` mode:
+
+```bash
+python -m experiments.cifar10.eval_fid --ckpt path/to/checkpoint.pt --sampler verlet --steps 100
+bash experiments/cifar10/scripts/eval_fid.sh path/to/checkpoint.pt
+```
+
+The shell script evaluates Euler, Heun, Taylor2, Velocity Verlet, and adaptive
+Dopri5. Fixed-step Euler and Taylor2 use `N` function evaluations; Heun and
+Verlet use `2N`.
+
+## Project structure
+
+```text
+.
+├── experiments/
+│   ├── toy_2d/               # seven low-dimensional datasets
+│   ├── pde/                  # NS2D and KS2D training/evaluation
+│   └── cifar10/              # training, FID, grids, shell entry points
+├── tests/                    # mathematical and solver unit tests
+└── vtvfm/
+    ├── matcher.py            # closure, cost, bridge, and pairing
+    ├── losses.py             # consistency and ADM regularizers
+    ├── optimal_transport.py  # minibatch OT
+    ├── samplers.py           # phase-space ODE solvers
+    ├── checkpoint.py
+    └── models/unet/          # acceleration U-Net
+```
+
+## Reproducibility notes
+
+- The controlled cross-method results in Table 3 use acceleration matching
+  only: set all three regularization weights to zero.
+- Table 4 uses the four objective settings shown above.
+- The latent-terminal-velocity ADM target is `-3`; Appendix E.5 derives `-4`
+  for an observed fixed terminal velocity.
+- Class-conditional training is available through `--class_cond`, but is not
+  used for the unconditional CIFAR-10 results in the paper.
+
+## How to cite
+
+If you use this implementation, please cite:
+
+```bibtex
+@inproceedings{jiang2026vtvfm,
+  title     = {{VTV-FM}: Flow Matching through Variational Terminal-Velocity Closure},
+  author    = {Jiang, Haoyang and Li, Yuheng and Yang, Di and Xiong, Yanhai and Chen, Haipeng and He, Yi},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}
+```
+
+## Acknowledgements
+
+The minibatch OT utilities and U-Net implementation are adapted from
+[TorchCFM](https://github.com/atong01/conditional-flow-matching), which is
+released under the MIT License. The U-Net implementation originates from
+[OpenAI guided-diffusion](https://github.com/openai/guided-diffusion), also
+released under the MIT License. See [NOTICE](NOTICE) for details.
 
 ## License
 
-Conditional-Flow-Matching is licensed under the MIT License.
-
-```
-MIT License
-
-Copyright (c) 2023 Alexander Tong
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+This repository is released under the [MIT License](LICENSE).

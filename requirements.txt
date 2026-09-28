@@ -1,15 +1,9 @@
-torch>=1.11.0
-torchvision>=0.11.0
-
-lightning-bolts
-matplotlib
-numpy
-scipy
-scikit-learn
-scprep
-scanpy
-torchdyn>=1.0.6   # 1.0.4 is broken on pypi
-pot
-torchdiffeq
+# Tested with Python 3.11 and PyTorch 2.12 (CUDA 12.8). Any PyTorch >= 2.0 should work.
+torch>=2.0
+torchvision
+pot>=0.9          # imported as `ot`; mini-batch Sinkhorn OT
+torchdiffeq       # Dopri5 sampler
+clean-fid         # FID evaluation
 absl-py
-clean-fid
+numpy
+tqdm

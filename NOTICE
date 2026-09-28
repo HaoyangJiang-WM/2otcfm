@@ -1,0 +1,10 @@
+VTV-FM
+Copyright (c) 2026 VTV-FM authors
+
+Parts of vtvfm/optimal_transport.py and vtvfm/models/unet are adapted from
+TorchCFM (https://github.com/atong01/conditional-flow-matching), distributed
+under the MIT License, Copyright (c) 2023 Alexander Tong.
+
+The U-Net implementation in TorchCFM was adapted from OpenAI's
+guided-diffusion (https://github.com/openai/guided-diffusion), distributed
+under the MIT License, Copyright (c) 2021 OpenAI.
